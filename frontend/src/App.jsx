@@ -45,6 +45,7 @@ export default function App() {
   // Modal de Actividad
   const [showActivityModal, setShowActivityModal] = useState(false);
   const [editingActivity, setEditingActivity] = useState(null);
+  const [initialActivityDate, setInitialActivityDate] = useState(null);
 
   const navigateTo = (targetPage) => {
     if (targetPage !== page) {
@@ -132,13 +133,15 @@ export default function App() {
     await loadData();
   };
 
-  const handleOpenNew = () => {
+  const handleOpenNew = (dateStr = null) => {
     setEditingActivity(null);
+    setInitialActivityDate(typeof dateStr === "string" ? dateStr : null);
     setShowActivityModal(true);
   };
 
   const handleOpenEdit = (act) => {
     setEditingActivity(act);
+    setInitialActivityDate(null);
     setShowActivityModal(true);
   };
 
@@ -260,7 +263,15 @@ export default function App() {
               />
             )}
 
-            {page === "calendar" && <CalendarView activities={activities} />}
+            {page === "calendar" && (
+              <CalendarView
+                activities={activities}
+                user={currentUser}
+                onNewActivity={handleOpenNew}
+                onEditActivity={handleOpenEdit}
+                onRefresh={loadData}
+              />
+            )}
 
             {page === "users" && currentUser?.rol === "admin" && (
               <UsersModule
@@ -313,9 +324,13 @@ export default function App() {
 
       <ActivityFormModal
         show={showActivityModal}
-        onClose={() => setShowActivityModal(false)}
+        onClose={() => {
+          setShowActivityModal(false);
+          setInitialActivityDate(null);
+        }}
         onSave={handleSaveActivity}
         activity={editingActivity}
+        initialDate={initialActivityDate}
         user={currentUser}
         docentes={docentes}
         speakers={speakers}

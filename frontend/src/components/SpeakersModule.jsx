@@ -1,15 +1,20 @@
 import { useState } from "react";
 import * as Icons from "../helpers/Icons";
+import { DOCUMENT_TYPES } from "../helpers/constants";
 import { createSpeaker, updateSpeaker, deleteSpeaker } from "../services/speakerService";
 import { addToast } from "./Toast";
 import { Modal } from "./Modal";
+import { PhoneCountryInput, formatPhoneWithFlag } from "./PhoneCountryInput";
 
 export function SpeakersModule({ speakers = [], currentUser, onRefresh }) {
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [search, setSearch] = useState("");
+  const [formError, setFormError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [formData, setFormData] = useState({
     nombre: "",
+    tipoDocumento: "CC",
     identificacion: "",
     telefono: "",
     correo: "",
@@ -21,8 +26,11 @@ export function SpeakersModule({ speakers = [], currentUser, onRefresh }) {
 
   const handleOpenNew = () => {
     setEditingId(null);
+    setFormError("");
+    setFieldErrors({});
     setFormData({
       nombre: "",
+      tipoDocumento: "CC",
       identificacion: "",
       telefono: "",
       correo: "",
@@ -34,8 +42,11 @@ export function SpeakersModule({ speakers = [], currentUser, onRefresh }) {
 
   const handleOpenEdit = (s) => {
     setEditingId(s.id);
+    setFormError("");
+    setFieldErrors({});
     setFormData({
       nombre: s.nombre || "",
+      tipoDocumento: s.tipoDocumento || "CC",
       identificacion: s.identificacion || "",
       telefono: s.telefono || "",
       correo: s.correo || "",
@@ -45,8 +56,55 @@ export function SpeakersModule({ speakers = [], currentUser, onRefresh }) {
     setShowModal(true);
   };
 
+  const updateField = (key, value) => {
+    setFormData((prev) => ({ ...prev, [key]: value }));
+    if (fieldErrors[key]) {
+      setFieldErrors((prev) => {
+        const copy = { ...prev };
+        delete copy[key];
+        return copy;
+      });
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFormError("");
+
+    const errors = {};
+    const missing = [];
+    if (!formData.nombre.trim()) {
+      errors.nombre = "Ingresa el nombre completo.";
+      missing.push("Nombre Completo");
+    }
+    if (!formData.tipoDocumento) {
+      errors.tipoDocumento = "Selecciona el tipo de documento.";
+      missing.push("Tipo de Documento");
+    }
+    if (!formData.identificacion.trim()) {
+      errors.identificacion = "Ingresa el número de documento.";
+      missing.push("Número de Documento");
+    }
+    if (!formData.institucion.trim()) {
+      errors.institucion = "Ingresa la institución o empresa.";
+      missing.push("Institución o Empresa");
+    }
+    if (!formData.telefono.trim()) {
+      errors.telefono = "Ingresa el teléfono de contacto.";
+      missing.push("Teléfono de Contacto");
+    }
+    if (!formData.correo.trim()) {
+      errors.correo = "Ingresa el correo electrónico.";
+      missing.push("Correo Electrónico");
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      setFormError(`Faltan campos obligatorios por completar: ${missing.join(", ")}.`);
+      return;
+    }
+
+    setFieldErrors({});
     try {
       if (editingId) {
         await updateSpeaker(editingId, formData, currentUser);
@@ -58,6 +116,7 @@ export function SpeakersModule({ speakers = [], currentUser, onRefresh }) {
       setShowModal(false);
       onRefresh();
     } catch (err) {
+      setFormError(err.message);
       addToast(err.message, "error");
     }
   };
@@ -78,11 +137,14 @@ export function SpeakersModule({ speakers = [], currentUser, onRefresh }) {
     return (
       !q ||
       (s.nombre || "").toLowerCase().includes(q) ||
+      (s.tipoDocumento || "").toLowerCase().includes(q) ||
       (s.identificacion || "").toLowerCase().includes(q) ||
       (s.institucion || "").toLowerCase().includes(q) ||
       (s.especialidad || "").toLowerCase().includes(q)
     );
   });
+
+  const isAlphaDoc = formData.tipoDocumento === "PA" || formData.tipoDocumento === "CE";
 
   return (
     <div className="fade-in">
@@ -141,10 +203,23 @@ export function SpeakersModule({ speakers = [], currentUser, onRefresh }) {
                 {filtered.map((s) => (
                   <tr key={s.id}>
                     <td style={{ fontWeight: 600 }}>{s.nombre}</td>
-                    <td>{s.identificacion || "—"}</td>
+                    <td>
+                      {s.identificacion ? (
+                        <>
+                          {s.tipoDocumento && (
+                            <span className="badge badge-gray" style={{ marginRight: 6 }}>
+                              {s.tipoDocumento}
+                            </span>
+                          )}
+                          {s.identificacion}
+                        </>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
                     <td>{s.institucion || "—"}</td>
                     <td>{s.especialidad || "—"}</td>
-                    <td>{s.telefono || "—"}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>{formatPhoneWithFlag(s.telefono)}</td>
                     <td style={{ fontSize: 13 }}>{s.correo || "—"}</td>
                     <td>
                       <div className="actions-cell">
@@ -179,29 +254,59 @@ export function SpeakersModule({ speakers = [], currentUser, onRefresh }) {
         onClose={() => setShowModal(false)}
         title={editingId ? "Editar Participante Externo (RF005.2)" : "Registrar Participante Externo (RF005.1)"}
       >
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
+          {formError && (
+            <div className="login-error" style={{ marginBottom: 14 }}>
+              {formError}
+            </div>
+          )}
+
+          <div className="form-group">
+            <label>Nombre Completo *</label>
+            <input
+              type="text"
+              className={`form-control ${fieldErrors.nombre ? "is-invalid" : ""}`}
+              required
+              value={formData.nombre}
+              onChange={(e) => updateField("nombre", e.target.value)}
+              placeholder="Ej. Dr. Alan Turing"
+            />
+            {fieldErrors.nombre && <div className="field-error">{fieldErrors.nombre}</div>}
+          </div>
+
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
             <div className="form-group">
-              <label>Nombre Completo *</label>
-              <input
-                type="text"
-                className="form-control"
-                required
-                value={formData.nombre}
-                onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
-                placeholder="Ej. Dr. Alan Turing"
-              />
+              <label>Tipo de Documento *</label>
+              <select
+                className={`form-control ${fieldErrors.tipoDocumento ? "is-invalid" : ""}`}
+                value={formData.tipoDocumento}
+                onChange={(e) => updateField("tipoDocumento", e.target.value)}
+              >
+                {DOCUMENT_TYPES.map((dt) => (
+                  <option key={dt.value} value={dt.value}>
+                    {dt.label}
+                  </option>
+                ))}
+              </select>
+              {fieldErrors.tipoDocumento && <div className="field-error">{fieldErrors.tipoDocumento}</div>}
             </div>
+
             <div className="form-group">
-              <label>Documento de Identificación *</label>
+              <label>Número de Documento *</label>
               <input
                 type="text"
-                className="form-control"
+                className={`form-control ${fieldErrors.identificacion ? "is-invalid" : ""}`}
                 required
                 value={formData.identificacion}
-                onChange={(e) => setFormData({ ...formData, identificacion: e.target.value })}
-                placeholder="Ej. 1090123456 o Pasaporte"
+                onChange={(e) => {
+                  const val = isAlphaDoc
+                    ? e.target.value.replace(/[^A-Za-z0-9\-]/g, "").toUpperCase()
+                    : e.target.value.replace(/[^0-9]/g, "");
+                  updateField("identificacion", val);
+                }}
+                placeholder={isAlphaDoc ? "Ej. AB123456" : "Ej. 1090123456"}
               />
+              {fieldErrors.identificacion && <div className="field-error">{fieldErrors.identificacion}</div>}
             </div>
           </div>
 
@@ -210,12 +315,13 @@ export function SpeakersModule({ speakers = [], currentUser, onRefresh }) {
               <label>Institución o Empresa *</label>
               <input
                 type="text"
-                className="form-control"
+                className={`form-control ${fieldErrors.institucion ? "is-invalid" : ""}`}
                 required
                 value={formData.institucion}
-                onChange={(e) => setFormData({ ...formData, institucion: e.target.value })}
+                onChange={(e) => updateField("institucion", e.target.value)}
                 placeholder="Ej. Google Research / Universidad"
               />
+              {fieldErrors.institucion && <div className="field-error">{fieldErrors.institucion}</div>}
             </div>
             <div className="form-group">
               <label>Especialidad / Área de Conocimiento</label>
@@ -223,7 +329,7 @@ export function SpeakersModule({ speakers = [], currentUser, onRefresh }) {
                 type="text"
                 className="form-control"
                 value={formData.especialidad}
-                onChange={(e) => setFormData({ ...formData, especialidad: e.target.value })}
+                onChange={(e) => updateField("especialidad", e.target.value)}
                 placeholder="Ej. Inteligencia Artificial"
               />
             </div>
@@ -232,25 +338,26 @@ export function SpeakersModule({ speakers = [], currentUser, onRefresh }) {
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
             <div className="form-group">
               <label>Teléfono de Contacto *</label>
-              <input
-                type="text"
-                className="form-control"
+              <PhoneCountryInput
                 required
+                hasError={!!fieldErrors.telefono}
                 value={formData.telefono}
-                onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
-                placeholder="Ej. +57 3001234567"
+                onChange={(val) => updateField("telefono", val)}
+                placeholder="3001234567"
               />
+              {fieldErrors.telefono && <div className="field-error">{fieldErrors.telefono}</div>}
             </div>
             <div className="form-group">
               <label>Correo Electrónico *</label>
               <input
                 type="email"
-                className="form-control"
+                className={`form-control ${fieldErrors.correo ? "is-invalid" : ""}`}
                 required
                 value={formData.correo}
-                onChange={(e) => setFormData({ ...formData, correo: e.target.value })}
+                onChange={(e) => updateField("correo", e.target.value)}
                 placeholder="conferencista@entidad.org"
               />
+              {fieldErrors.correo && <div className="field-error">{fieldErrors.correo}</div>}
             </div>
           </div>
 

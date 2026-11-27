@@ -1,5 +1,6 @@
 import { useState } from "react";
 import * as Icons from "../helpers/Icons";
+import { DOCUMENT_TYPES } from "../helpers/constants";
 import {
   toggleUserStatus,
   updateUser,
@@ -7,6 +8,7 @@ import {
 } from "../services/userService";
 import { addToast } from "./Toast";
 import { Modal } from "./Modal";
+import { PhoneCountryInput } from "./PhoneCountryInput";
 
 export function UsersModule({ docentes = [], currentUser, onRefresh }) {
   const [search, setSearch] = useState("");
@@ -19,6 +21,7 @@ export function UsersModule({ docentes = [], currentUser, onRefresh }) {
   const [formData, setFormData] = useState({
     nombre: "",
     apellido: "",
+    tipoDocumento: "CC",
     documento: "",
     codigo: "",
     correo: "",
@@ -68,6 +71,7 @@ export function UsersModule({ docentes = [], currentUser, onRefresh }) {
     setFormData({
       nombre: u.nombre || "",
       apellido: u.apellido || "",
+      tipoDocumento: u.tipoDocumento || "CC",
       documento: u.documento || "",
       codigo: u.codigo || "",
       correo: u.correo || u.email || "",
@@ -337,15 +341,39 @@ export function UsersModule({ docentes = [], currentUser, onRefresh }) {
 
           <div className="form-row">
             <div className="form-group">
-              <label>Documento de Identidad (solo números) *</label>
+              <label>Tipo de Documento *</label>
+              <select
+                className="form-control"
+                value={formData.tipoDocumento}
+                onChange={(e) => setFormData({ ...formData, tipoDocumento: e.target.value })}
+              >
+                {DOCUMENT_TYPES.map((dt) => (
+                  <option key={dt.value} value={dt.value}>
+                    {dt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="form-group">
+              <label>Número de Documento *</label>
               <input
                 type="text"
                 className="form-control"
                 required
                 value={formData.documento}
-                onChange={(e) => setFormData({ ...formData, documento: e.target.value.replace(/[^0-9]/g, "") })}
+                onChange={(e) => {
+                  const isAlpha = formData.tipoDocumento === "PA" || formData.tipoDocumento === "CE";
+                  const val = isAlpha
+                    ? e.target.value.replace(/[^A-Za-z0-9\-]/g, "").toUpperCase()
+                    : e.target.value.replace(/[^0-9]/g, "");
+                  setFormData({ ...formData, documento: val });
+                }}
+                placeholder={formData.tipoDocumento === "PA" || formData.tipoDocumento === "CE" ? "Ej. AB123456" : "Ej. 1090123456"}
               />
             </div>
+          </div>
+
+          <div className="form-row">
             <div className="form-group">
               <label>Código Institucional (solo números) *</label>
               <input
@@ -356,9 +384,6 @@ export function UsersModule({ docentes = [], currentUser, onRefresh }) {
                 onChange={(e) => setFormData({ ...formData, codigo: e.target.value.replace(/[^0-9]/g, "") })}
               />
             </div>
-          </div>
-
-          <div className="form-row">
             <div className="form-group">
               <label>Correo Institucional *</label>
               <input
@@ -369,18 +394,17 @@ export function UsersModule({ docentes = [], currentUser, onRefresh }) {
                 onChange={(e) => setFormData({ ...formData, correo: e.target.value })}
               />
             </div>
-            <div className="form-group">
-              <label>Teléfono / Contacto (solo números)</label>
-              <input
-                type="text"
-                className="form-control"
-                value={formData.telefono}
-                onChange={(e) => setFormData({ ...formData, telefono: e.target.value.replace(/[^0-9+\-\s]/g, "") })}
-              />
-            </div>
           </div>
 
           <div className="form-row">
+            <div className="form-group">
+              <label>Teléfono / Contacto</label>
+              <PhoneCountryInput
+                value={formData.telefono}
+                onChange={(val) => setFormData({ ...formData, telefono: val })}
+                placeholder="3001234567"
+              />
+            </div>
             <div className="form-group">
               <label>Tipo de Vinculación</label>
               <select
@@ -393,17 +417,18 @@ export function UsersModule({ docentes = [], currentUser, onRefresh }) {
                 <option value="Ocasional">Ocasional</option>
               </select>
             </div>
-            <div className="form-group">
-              <label>Rol en el Sistema (RF001.6)</label>
-              <select
-                className="form-control"
-                value={formData.rol}
-                onChange={(e) => setFormData({ ...formData, rol: e.target.value })}
-              >
-                <option value="docente">Docente</option>
-                <option value="admin">Administrador / Director</option>
-              </select>
-            </div>
+          </div>
+
+          <div className="form-group">
+            <label>Rol en el Sistema (RF001.6)</label>
+            <select
+              className="form-control"
+              value={formData.rol}
+              onChange={(e) => setFormData({ ...formData, rol: e.target.value })}
+            >
+              <option value="docente">Docente</option>
+              <option value="admin">Administrador / Director</option>
+            </select>
           </div>
         </form>
       </Modal>

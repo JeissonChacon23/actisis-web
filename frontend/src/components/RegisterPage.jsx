@@ -4,6 +4,8 @@ import {
   completeInvitationRegistration,
 } from "../services/userService";
 import { addToast } from "./Toast";
+import { PhoneCountryInput } from "./PhoneCountryInput";
+import { DOCUMENT_TYPES } from "../helpers/constants";
 
 export function RegisterPage({ token, onRegisterComplete, onGoLogin, onBackToLogin }) {
   const handleBack = onGoLogin || onBackToLogin;
@@ -12,6 +14,7 @@ export function RegisterPage({ token, onRegisterComplete, onGoLogin, onBackToLog
   const [formData, setFormData] = useState({
     nombre: "",
     apellido: "",
+    tipoDocumento: "CC",
     documento: "",
     codigo: "",
     correo: "",
@@ -123,15 +126,39 @@ export function RegisterPage({ token, onRegisterComplete, onGoLogin, onBackToLog
 
             <div className="form-row">
               <div className="form-group">
-                <label>N° Documento (solo números) *</label>
+                <label>Tipo de Documento *</label>
+                <select
+                  className="form-control"
+                  value={formData.tipoDocumento}
+                  onChange={(e) => setFormData({ ...formData, tipoDocumento: e.target.value })}
+                >
+                  {DOCUMENT_TYPES.map((dt) => (
+                    <option key={dt.value} value={dt.value}>
+                      {dt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Número de Documento *</label>
                 <input
                   type="text"
                   className="form-control"
                   required
                   value={formData.documento}
-                  onChange={(e) => setFormData({ ...formData, documento: e.target.value.replace(/[^0-9]/g, "") })}
+                  onChange={(e) => {
+                    const isAlpha = formData.tipoDocumento === "PA" || formData.tipoDocumento === "CE";
+                    const val = isAlpha
+                      ? e.target.value.replace(/[^A-Za-z0-9\-]/g, "").toUpperCase()
+                      : e.target.value.replace(/[^0-9]/g, "");
+                    setFormData({ ...formData, documento: val });
+                  }}
+                  placeholder={formData.tipoDocumento === "PA" || formData.tipoDocumento === "CE" ? "Ej. AB123456" : "Ej. 1090123456"}
                 />
               </div>
+            </div>
+
+            <div className="form-row">
               <div className="form-group">
                 <label>Código Institucional (solo números) *</label>
                 <input
@@ -142,9 +169,6 @@ export function RegisterPage({ token, onRegisterComplete, onGoLogin, onBackToLog
                   onChange={(e) => setFormData({ ...formData, codigo: e.target.value.replace(/[^0-9]/g, "") })}
                 />
               </div>
-            </div>
-
-            <div className="form-row">
               <div className="form-group">
                 <label>Correo Institucional</label>
                 <input
@@ -154,6 +178,9 @@ export function RegisterPage({ token, onRegisterComplete, onGoLogin, onBackToLog
                   disabled
                 />
               </div>
+            </div>
+
+            <div className="form-row">
               <div className="form-group">
                 <label>Vinculación</label>
                 <select
@@ -165,6 +192,14 @@ export function RegisterPage({ token, onRegisterComplete, onGoLogin, onBackToLog
                   <option value="Cátedra">Cátedra</option>
                   <option value="Ocasional">Ocasional</option>
                 </select>
+              </div>
+              <div className="form-group">
+                <label>Teléfono / Celular</label>
+                <PhoneCountryInput
+                  value={formData.telefono}
+                  onChange={(val) => setFormData({ ...formData, telefono: val })}
+                  placeholder="3001234567"
+                />
               </div>
             </div>
 

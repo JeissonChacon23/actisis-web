@@ -87,22 +87,36 @@ export function AuditModule() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((log) => (
-                  <tr key={log.id}>
-                    <td style={{ fontSize: 12, whiteSpace: "nowrap", color: "var(--text-muted)" }}>
-                      {log.fechaISO ? new Date(log.fechaISO).toLocaleString("es-CO") : "—"}
-                    </td>
-                    <td>
-                      <span className="badge badge-red">{log.accion}</span>
-                    </td>
-                    <td style={{ fontWeight: 600 }}>{log.entidad}</td>
-                    <td>{log.usuarioNombre || log.usuarioCorreo || "Sistema"}</td>
-                    <td>
-                      <span className="badge badge-blue">{(log.rol || "usuario").toUpperCase()}</span>
-                    </td>
-                    <td style={{ fontSize: 13 }}>{log.detalles}</td>
-                  </tr>
-                ))}
+                {filtered.map((log) => {
+                  const rawDate = log.fechaIso || log.fechaISO;
+                  const dateObj = rawDate
+                    ? new Date(rawDate)
+                    : log.timestamp?.toDate
+                    ? log.timestamp.toDate()
+                    : null;
+                  const formattedDate =
+                    dateObj && !isNaN(dateObj.getTime())
+                      ? dateObj.toLocaleString("es-CO")
+                      : "—";
+                  const roleLabel = (log.usuarioRol || log.rol || "usuario").toUpperCase();
+
+                  return (
+                    <tr key={log.id}>
+                      <td style={{ fontSize: 12, whiteSpace: "nowrap", color: "var(--text-muted)" }}>
+                        {formattedDate}
+                      </td>
+                      <td>
+                        <span className="badge badge-red">{log.accion}</span>
+                      </td>
+                      <td style={{ fontWeight: 600 }}>{log.entidad}</td>
+                      <td>{log.usuarioNombre || log.usuarioCorreo || "Sistema"}</td>
+                      <td>
+                        <span className="badge badge-blue">{roleLabel}</span>
+                      </td>
+                      <td style={{ fontSize: 13 }}>{log.detalles}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

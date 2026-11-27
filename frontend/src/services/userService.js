@@ -13,7 +13,7 @@ import {
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { auth, db } from "../config/firebase";
 import { logAction } from "./auditService";
-import { sanitizeInput, validateNumericOnly } from "../helpers/validators";
+import { sanitizeInput, validateNumericOnly, validateDocumentNumber } from "../helpers/validators";
 
 /**
  * Codifica y decodifica tokens de invitación autoverificables en Base64URL
@@ -60,7 +60,8 @@ export async function updateUser(userId, data, adminUser) {
   if (adminUser?.rol !== "admin") {
     throw new Error("Solo el administrador puede editar datos de docentes.");
   }
-  validateNumericOnly(data.documento, "Documento de Identidad");
+  const tipoDocumento = data.tipoDocumento || "CC";
+  validateDocumentNumber(data.documento, tipoDocumento);
   validateNumericOnly(data.codigo, "Código UFPS");
   validateNumericOnly(data.telefono, "Teléfono");
 
@@ -68,6 +69,7 @@ export async function updateUser(userId, data, adminUser) {
     nombre: sanitizeInput(data.nombre),
     apellido: sanitizeInput(data.apellido),
     codigo: sanitizeInput(data.codigo),
+    tipoDocumento,
     documento: sanitizeInput(data.documento),
     correo: (data.correo || "").trim(),
     telefono: sanitizeInput(data.telefono || ""),
@@ -211,7 +213,8 @@ export async function validateInvitationToken(token) {
  * Completa el registro de un docente mediante su enlace único (RF001.2, CN2)
  */
 export async function completeInvitationRegistration(token, formData) {
-  validateNumericOnly(formData.documento, "Documento de Identidad");
+  const tipoDocumento = formData.tipoDocumento || "CC";
+  validateDocumentNumber(formData.documento, tipoDocumento);
   validateNumericOnly(formData.codigo, "Código UFPS");
   validateNumericOnly(formData.telefono, "Teléfono");
 
@@ -226,6 +229,7 @@ export async function completeInvitationRegistration(token, formData) {
     uid,
     nombre: sanitizeInput(formData.nombre),
     apellido: sanitizeInput(formData.apellido),
+    tipoDocumento,
     documento: sanitizeInput(formData.documento),
     codigo: sanitizeInput(formData.codigo),
     correo: email,

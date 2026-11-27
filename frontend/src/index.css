@@ -87,12 +87,14 @@ body, html, #root {
 .content { flex: 1; padding: 28px 32px; }
 
 /* ─── STATS ─── */
-.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }
-.stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; transition: all 0.25s; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 22px; }
+.stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 18px; transition: all 0.25s; }
+.stat-card.stat-card-clickable { cursor: pointer; }
 .stat-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow); }
-.stat-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
-.stat-card .value { font-size: 28px; font-weight: 700; font-family: var(--font-display); margin-bottom: 4px; }
-.stat-card .label { font-size: 13px; color: var(--text-secondary); }
+.stat-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.stat-icon { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.stat-card .value { font-size: 24px; font-weight: 700; font-family: var(--font-display); line-height: 1.1; }
+.stat-card .label { font-size: 12.5px; color: var(--text-secondary); font-weight: 500; }
 
 /* ─── TABLE ─── */
 .table-container { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
@@ -241,6 +243,9 @@ tr:hover td { background: var(--ufps-red-soft); }
 .badge-red { background: var(--ufps-red-soft); color: var(--ufps-red-light); }
 .badge-purple { background: var(--purple-soft); color: var(--purple); }
 .badge-teal { background: var(--teal-soft); color: var(--teal); }
+.badge-gray { background: rgba(71, 85, 105, 0.12); color: #475569; }
+.form-control.is-invalid, .form-textarea.is-invalid { border-color: var(--danger); box-shadow: 0 0 0 2px var(--danger-soft); }
+.field-error { color: var(--danger); font-size: 12px; margin-top: 4px; font-weight: 500; }
 
 /* ─── SEARCH ─── */
 .search-box { position: relative; display: flex; align-items: center; }

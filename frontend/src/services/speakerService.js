@@ -11,7 +11,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../config/firebase";
 import { logAction } from "./auditService";
-import { sanitizeInput, validateNumericOnly } from "../helpers/validators";
+import { sanitizeInput, validateNumericOnly, validateDocumentNumber } from "../helpers/validators";
 
 export async function getSpeakers() {
   try {
@@ -25,11 +25,13 @@ export async function getSpeakers() {
 }
 
 export async function createSpeaker(data, user) {
-  validateNumericOnly(data.identificacion, "Identificación");
+  const tipoDocumento = data.tipoDocumento || "CC";
+  validateDocumentNumber(data.identificacion, tipoDocumento);
   validateNumericOnly(data.telefono, "Teléfono");
 
   const payload = {
     nombre: sanitizeInput(data.nombre),
+    tipoDocumento,
     identificacion: sanitizeInput(data.identificacion || ""),
     telefono: sanitizeInput(data.telefono || ""),
     correo: (data.correo || "").trim(),
@@ -43,11 +45,13 @@ export async function createSpeaker(data, user) {
 }
 
 export async function updateSpeaker(id, data, user) {
-  validateNumericOnly(data.identificacion, "Identificación");
+  const tipoDocumento = data.tipoDocumento || "CC";
+  validateDocumentNumber(data.identificacion, tipoDocumento);
   validateNumericOnly(data.telefono, "Teléfono");
 
   const payload = {
     nombre: sanitizeInput(data.nombre),
+    tipoDocumento,
     identificacion: sanitizeInput(data.identificacion || ""),
     telefono: sanitizeInput(data.telefono || ""),
     correo: (data.correo || "").trim(),

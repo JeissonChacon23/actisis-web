@@ -98,6 +98,26 @@ export function validateNumericOnly(str, fieldName = "campo numérico") {
 }
 
 /**
+ * Valida número de documento según el tipo (CC/TI solo números; Pasaporte/CE alfanumérico sin caracteres especiales)
+ */
+export function validateDocumentNumber(str, tipoDocumento = "CC") {
+  if (!str || typeof str !== "string") return;
+  const trimmed = str.trim();
+  if (!trimmed) return;
+  if (tipoDocumento === "PA" || tipoDocumento === "CE") {
+    if (!/^[A-Za-z0-9\-]+$/.test(trimmed)) {
+      throw new Error(
+        `El documento (${tipoDocumento}) solo permite letras, números y guiones (sin caracteres especiales).`
+      );
+    }
+  } else if (!/^[0-9]+$/.test(trimmed)) {
+    throw new Error(
+      `El documento (${tipoDocumento}) solo permite números (sin letras ni caracteres especiales).`
+    );
+  }
+}
+
+/**
  * Filtra en tiempo real caracteres no numéricos para inputs de documento/código/teléfono (CN2)
  */
 export function filterDigitsOnly(str) {

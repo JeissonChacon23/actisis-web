@@ -4,6 +4,7 @@ import { updatePassword, EmailAuthProvider, reauthenticateWithCredential } from 
 import { auth, db } from "../config/firebase";
 import { sanitizeInput, validateNumericOnly } from "../helpers/validators";
 import { addToast } from "./Toast";
+import { PhoneCountryInput } from "./PhoneCountryInput";
 import * as Icons from "../helpers/Icons";
 
 export function ProfileModule({ currentUser, onUserUpdate }) {
@@ -191,13 +192,11 @@ export function ProfileModule({ currentUser, onUserUpdate }) {
                   </div>
 
                   <div className="form-group" style={{ marginBottom: 14 }}>
-                    <label>Teléfono / WhatsApp (solo números)</label>
-                    <input
-                      type="text"
-                      className="form-control"
+                    <label>Teléfono / WhatsApp</label>
+                    <PhoneCountryInput
                       value={telefono}
-                      onChange={(e) => setTelefono(e.target.value.replace(/[^0-9+\-\s]/g, ""))}
-                      placeholder="Ej. 3001234567"
+                      onChange={(val) => setTelefono(val)}
+                      placeholder="3001234567"
                     />
                   </div>
                 </div>

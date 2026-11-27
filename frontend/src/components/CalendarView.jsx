@@ -2,12 +2,30 @@ import { useState } from "react";
 import * as Icons from "../helpers/Icons";
 import { MONTHS, DAYS_NAMES } from "../helpers/constants";
 import { typeBadge, typeColor, typeColorBg, formatDate, toInputDate } from "../helpers/formatters";
+import { deleteActivity } from "../services/activityService";
+import { addToast } from "./Toast";
 import { Modal } from "./Modal";
 
-export function CalendarView({ activities = [] }) {
+function formatLocalYMD(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function CalendarView({
+  activities = [],
+  user,
+  onNewActivity,
+  onEditActivity,
+  onRefresh,
+}) {
   const [cur, setCur] = useState(new Date());
   const [calendarMode, setCalendarMode] = useState("month"); // 'month' | 'week' | 'day'
   const [viewing, setViewing] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const isAdmin = user?.rol === "admin";
 
   const y = cur.getFullYear();
   const m = cur.getMonth();
@@ -35,15 +53,31 @@ export function CalendarView({ activities = [] }) {
     weekDays.push(wd);
   }
 
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = formatLocalYMD(new Date());
 
   const getEventsForDate = (date) => {
-    const ds = date.toISOString().split("T")[0];
+    const ds = formatLocalYMD(date);
     return activities.filter((a) => {
       const fi = toInputDate(a.fechaInicio);
       const ff = toInputDate(a.fechaFin || a.fechaInicio);
       return ds >= fi && ds <= ff;
     });
+  };
+
+  const handleDeleteFromCalendar = async (activity) => {
+    if (!activity) return;
+    if (!window.confirm(`¿Estás seguro de eliminar la actividad "${activity.nombre}"?`)) return;
+    setDeleting(true);
+    try {
+      await deleteActivity(activity.id, user);
+      addToast("Actividad eliminada correctamente.");
+      setViewing(null);
+      if (onRefresh) await onRefresh();
+    } catch (err) {
+      addToast(err.message || "Error al eliminar la actividad.", "error");
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const handlePrev = () => {
@@ -84,6 +118,8 @@ export function CalendarView({ activities = [] }) {
     return `${MONTHS[m]} ${y}`;
   };
 
+  const canEditViewing = viewing && (isAdmin || viewing.docenteId === user?.uid);
+
   return (
     <div className="fade-in">
       {/* Barra de control del Calendario */}
@@ -100,7 +136,7 @@ export function CalendarView({ activities = [] }) {
           </button>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <div className="tab-group" style={{ display: "flex", background: "var(--bg-input)", padding: 4, borderRadius: "var(--radius)", gap: 4 }}>
             <button
               className={`btn btn-sm ${calendarMode === "month" ? "btn-primary" : "btn-secondary"}`}
@@ -124,6 +160,14 @@ export function CalendarView({ activities = [] }) {
           <button className="btn btn-secondary" onClick={() => setCur(new Date())}>
             Hoy
           </button>
+          {onNewActivity && (
+            <button
+              className="btn btn-primary"
+              onClick={() => onNewActivity(calendarMode === "day" ? formatLocalYMD(cur) : todayStr)}
+            >
+              <Icons.Plus size={16} /> Nueva Actividad
+            </button>
+          )}
         </div>
       </div>
 
@@ -136,7 +180,7 @@ export function CalendarView({ activities = [] }) {
             </div>
           ))}
           {days.map((day, i) => {
-            const ds = day.toISOString().split("T")[0];
+            const ds = formatLocalYMD(day);
             const ev = getEventsForDate(day);
             const isOtherMonth = day.getMonth() !== m;
             return (
@@ -145,10 +189,39 @@ export function CalendarView({ activities = [] }) {
                 className={`cal-cell ${isOtherMonth ? "other-month" : ""} ${ds === todayStr ? "today" : ""}`}
                 onClick={() => {
                   setCur(day);
-                  if (ev.length > 0) setViewing(ev[0]);
+                  if (ev.length > 0) {
+                    setViewing(ev[0]);
+                  } else if (onNewActivity) {
+                    onNewActivity(ds);
+                  }
                 }}
               >
-                <div className="cal-day-num">{day.getDate()}</div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <div className="cal-day-num">{day.getDate()}</div>
+                  {onNewActivity && (
+                    <button
+                      type="button"
+                      title={`Registrar actividad el ${ds}`}
+                      onClick={(evt) => {
+                        evt.stopPropagation();
+                        onNewActivity(ds);
+                      }}
+                      style={{
+                        border: "none",
+                        background: "transparent",
+                        color: "var(--text-muted)",
+                        cursor: "pointer",
+                        padding: "2px 4px",
+                        borderRadius: 4,
+                        lineHeight: 1,
+                        display: "inline-flex",
+                        alignItems: "center",
+                      }}
+                    >
+                      <Icons.Plus size={13} />
+                    </button>
+                  )}
+                </div>
                 <div className="cal-events-container">
                   {ev.slice(0, 3).map((e) => (
                     <div
@@ -183,7 +256,7 @@ export function CalendarView({ activities = [] }) {
             </div>
           ))}
           {weekDays.map((day, i) => {
-            const ds = day.toISOString().split("T")[0];
+            const ds = formatLocalYMD(day);
             const ev = getEventsForDate(day);
             return (
               <div
@@ -192,10 +265,39 @@ export function CalendarView({ activities = [] }) {
                 style={{ minHeight: 240, height: "auto" }}
                 onClick={() => {
                   setCur(day);
-                  if (ev.length > 0) setViewing(ev[0]);
+                  if (ev.length > 0) {
+                    setViewing(ev[0]);
+                  } else if (onNewActivity) {
+                    onNewActivity(ds);
+                  }
                 }}
               >
-                <div className="cal-day-num">{day.getDate()}</div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <div className="cal-day-num">{day.getDate()}</div>
+                  {onNewActivity && (
+                    <button
+                      type="button"
+                      title={`Registrar actividad el ${ds}`}
+                      onClick={(evt) => {
+                        evt.stopPropagation();
+                        onNewActivity(ds);
+                      }}
+                      style={{
+                        border: "none",
+                        background: "transparent",
+                        color: "var(--text-muted)",
+                        cursor: "pointer",
+                        padding: "2px 4px",
+                        borderRadius: 4,
+                        lineHeight: 1,
+                        display: "inline-flex",
+                        alignItems: "center",
+                      }}
+                    >
+                      <Icons.Plus size={13} />
+                    </button>
+                  )}
+                </div>
                 <div className="cal-events-container">
                   {ev.length === 0 ? (
                     <span style={{ fontSize: 11, color: "var(--text-muted)", padding: "4px 2px", display: "block" }}>
@@ -234,9 +336,19 @@ export function CalendarView({ activities = [] }) {
       {/* Vista Diaria */}
       {calendarMode === "day" && (
         <div style={{ background: "var(--bg-card)", padding: 24, borderRadius: "var(--radius-lg)", border: "1px solid var(--border)" }}>
-          <h3 style={{ marginBottom: 16, fontSize: 16 }}>
-            Actividades programadas para el {cur.getDate()} de {MONTHS[m]} de {y}:
-          </h3>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexWrap: "wrap", gap: 10 }}>
+            <h3 style={{ margin: 0, fontSize: 16 }}>
+              Actividades programadas para el {cur.getDate()} de {MONTHS[m]} de {y}:
+            </h3>
+            {onNewActivity && (
+              <button
+                className="btn btn-sm btn-primary"
+                onClick={() => onNewActivity(formatLocalYMD(cur))}
+              >
+                <Icons.Plus size={14} /> Registrar en esta fecha
+              </button>
+            )}
+          </div>
           {getEventsForDate(cur).length === 0 ? (
             <div className="empty-state">
               <Icons.Calendar size={40} />
@@ -244,38 +356,107 @@ export function CalendarView({ activities = [] }) {
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              {getEventsForDate(cur).map((e) => (
-                <div
-                  key={e.id}
-                  style={{
-                    padding: 16,
-                    borderRadius: "var(--radius)",
-                    border: "1px solid var(--border)",
-                    borderLeft: `4px solid ${typeColor(e.tipo)}`,
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    cursor: "pointer",
-                    background: "var(--bg-secondary)",
-                  }}
-                  onClick={() => setViewing(e)}
-                >
-                  <div>
-                    <h4 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>{e.nombre}</h4>
-                    <p style={{ margin: "4px 0 0", color: "var(--text-secondary)", fontSize: 13 }}>
-                      {e.horario ? `⏰ ${e.horario} · ` : ""}📍 {e.lugar || "Por definir"} · Resp: {e.docenteNombre}
-                    </p>
+              {getEventsForDate(cur).map((e) => {
+                const canEdit = isAdmin || e.docenteId === user?.uid;
+                return (
+                  <div
+                    key={e.id}
+                    style={{
+                      padding: 16,
+                      borderRadius: "var(--radius)",
+                      border: "1px solid var(--border)",
+                      borderLeft: `4px solid ${typeColor(e.tipo)}`,
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: 12,
+                      cursor: "pointer",
+                      background: "var(--bg-secondary)",
+                    }}
+                    onClick={() => setViewing(e)}
+                  >
+                    <div>
+                      <h4 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>{e.nombre}</h4>
+                      <p style={{ margin: "4px 0 0", color: "var(--text-secondary)", fontSize: 13 }}>
+                        {e.horario ? `⏰ ${e.horario} · ` : ""}📍 {e.lugar || "Por definir"} · Resp: {e.docenteNombre}
+                      </p>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span className={`badge ${typeBadge(e.tipo)}`}>{e.tipo}</span>
+                      {canEdit && onEditActivity && (
+                        <button
+                          className="btn btn-sm btn-icon btn-secondary"
+                          title="Editar actividad"
+                          onClick={(evt) => {
+                            evt.stopPropagation();
+                            onEditActivity(e);
+                          }}
+                        >
+                          <Icons.Edit size={14} />
+                        </button>
+                      )}
+                      {isAdmin && (
+                        <button
+                          className="btn btn-sm btn-icon btn-danger"
+                          title="Eliminar actividad"
+                          disabled={deleting}
+                          onClick={(evt) => {
+                            evt.stopPropagation();
+                            handleDeleteFromCalendar(e);
+                          }}
+                        >
+                          <Icons.Trash size={14} />
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  <span className={`badge ${typeBadge(e.tipo)}`}>{e.tipo}</span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
       )}
 
       {/* Modal Detalle de Actividad (RF009.5 / RF009.6) */}
-      <Modal show={!!viewing} onClose={() => setViewing(null)} title="Detalle de la Actividad">
+      <Modal
+        show={!!viewing}
+        onClose={() => setViewing(null)}
+        title="Detalle de la Actividad"
+        footer={
+          viewing && (
+            <div style={{ display: "flex", justifyContent: "space-between", width: "100%", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+              <div style={{ display: "flex", gap: 8 }}>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-sm"
+                    disabled={deleting}
+                    onClick={() => handleDeleteFromCalendar(viewing)}
+                  >
+                    <Icons.Trash size={14} /> {deleting ? "Eliminando..." : "Eliminar"}
+                  </button>
+                )}
+                {canEditViewing && onEditActivity && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => {
+                      const act = viewing;
+                      setViewing(null);
+                      onEditActivity(act);
+                    }}
+                  >
+                    <Icons.Edit size={14} /> Editar
+                  </button>
+                )}
+              </div>
+              <button type="button" className="btn btn-secondary" onClick={() => setViewing(null)}>
+                Cerrar
+              </button>
+            </div>
+          )
+        }
+      >
         {viewing && (
           <div>
             {[
