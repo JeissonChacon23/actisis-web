@@ -9,6 +9,8 @@ Plataforma web para el seguimiento, registro, visualización y evaluación de ac
 * **Institución:** Universidad Francisco de Paula Santander (UFPS) — Cúcuta, Colombia.
 * **Cliente / Directora del Programa:** Ing. Judith del Pilar Rodríguez Tenjo.
 * **Desarrollador (2026-2):** Jeisson Javier Chacón Parada — Código `1151594`.
+* **URL de Despliegue (Producción — Vercel):** https://actisis-web.vercel.app
+* **Repositorio GitHub:** https://github.com/JeissonChacon23/actisis-web.git
 * **Stack Tecnológico:**
   * **Frontend:** React 18 + Vite 5 (Tema claro institucional con acentos en rojo UFPS `#C8102E`).
   * **Backend Serverless:** Google Firebase (Firebase Authentication, Cloud Firestore, Firebase Hosting).
@@ -55,7 +57,7 @@ Plataforma web para el seguimiento, registro, visualización y evaluación de ac
 ### 1. Obtener el proyecto
 Clona el repositorio o descomprime la carpeta `actisis-web` en tu ordenador:
 ```bash
-git clone <URL_DEL_REPOSITORIO>
+git clone https://github.com/JeissonChacon23/actisis-web.git
 cd actisis-web
 ```
 
