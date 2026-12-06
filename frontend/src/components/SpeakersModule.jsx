@@ -22,13 +22,15 @@ export function SpeakersModule({ speakers = [], currentUser, onRefresh }) {
     especialidad: "",
   });
 
+  const [initialSnapshot, setInitialSnapshot] = useState("");
+
   const isAdmin = currentUser?.rol === "admin";
 
   const handleOpenNew = () => {
     setEditingId(null);
     setFormError("");
     setFieldErrors({});
-    setFormData({
+    const initial = {
       nombre: "",
       tipoDocumento: "CC",
       identificacion: "",
@@ -36,7 +38,9 @@ export function SpeakersModule({ speakers = [], currentUser, onRefresh }) {
       correo: "",
       institucion: "",
       especialidad: "",
-    });
+    };
+    setFormData(initial);
+    setInitialSnapshot(JSON.stringify(initial));
     setShowModal(true);
   };
 
@@ -44,7 +48,7 @@ export function SpeakersModule({ speakers = [], currentUser, onRefresh }) {
     setEditingId(s.id);
     setFormError("");
     setFieldErrors({});
-    setFormData({
+    const initial = {
       nombre: s.nombre || "",
       tipoDocumento: s.tipoDocumento || "CC",
       identificacion: s.identificacion || "",
@@ -52,9 +56,13 @@ export function SpeakersModule({ speakers = [], currentUser, onRefresh }) {
       correo: s.correo || "",
       institucion: s.institucion || "",
       especialidad: s.especialidad || "",
-    });
+    };
+    setFormData(initial);
+    setInitialSnapshot(JSON.stringify(initial));
     setShowModal(true);
   };
+
+  const isDirty = showModal && initialSnapshot !== "" && JSON.stringify(formData) !== initialSnapshot;
 
   const updateField = (key, value) => {
     setFormData((prev) => ({ ...prev, [key]: value }));
@@ -252,8 +260,10 @@ export function SpeakersModule({ speakers = [], currentUser, onRefresh }) {
       <Modal
         show={showModal}
         onClose={() => setShowModal(false)}
+        isDirty={isDirty}
         title={editingId ? "Editar Participante Externo (RF005.2)" : "Registrar Participante Externo (RF005.1)"}
       >
+        {(requestClose) => (
         <form onSubmit={handleSubmit} noValidate>
           {formError && (
             <div className="login-error" style={{ marginBottom: 14 }}>
@@ -362,7 +372,7 @@ export function SpeakersModule({ speakers = [], currentUser, onRefresh }) {
           </div>
 
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 16 }}>
-            <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)}>
+            <button type="button" className="btn btn-secondary" onClick={requestClose}>
               Cancelar
             </button>
             <button type="submit" className="btn btn-primary">
@@ -370,6 +380,7 @@ export function SpeakersModule({ speakers = [], currentUser, onRefresh }) {
             </button>
           </div>
         </form>
+        )}
       </Modal>
     </div>
   );

@@ -350,6 +350,7 @@ export function ActivityFormModal({
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [initialSnapshot, setInitialSnapshot] = useState("");
   const errorRef = useRef(null);
 
   const isAdmin = user?.rol === "admin";
@@ -360,7 +361,7 @@ export function ActivityFormModal({
     if (activity) {
       const parsedTime = parseHorario(activity.horario);
       const startStr = toInputDate(activity.fechaInicio) || todayStr;
-      setFormData({
+      const initialForm = {
         nombre: activity.nombre || "",
         fechaInicio: startStr,
         fechaFin: toInputDate(activity.fechaFin || activity.fechaInicio) || startStr,
@@ -378,12 +379,16 @@ export function ActivityFormModal({
         descripcionEvidencia: activity.descripcionEvidencia || "",
         docenteId: activity.docenteId || "",
         publica: activity.publica !== undefined ? activity.publica : true,
-      });
-      setHasSpeaker(!!activity.conferencistaId);
-      setHasAgreement(!!activity.convenioId);
+      };
+      const initSpeaker = !!activity.conferencistaId;
+      const initAgreement = !!activity.convenioId;
+      setFormData(initialForm);
+      setHasSpeaker(initSpeaker);
+      setHasAgreement(initAgreement);
+      setInitialSnapshot(JSON.stringify({ formData: initialForm, hasSpeaker: initSpeaker, hasAgreement: initAgreement }));
     } else {
       const defaultDate = initialDate || new Date().toISOString().split("T")[0];
-      setFormData({
+      const initialForm = {
         nombre: "",
         fechaInicio: defaultDate,
         fechaFin: defaultDate,
@@ -401,13 +406,20 @@ export function ActivityFormModal({
         descripcionEvidencia: "",
         docenteId: isAdmin ? "" : user?.uid,
         publica: true,
-      });
+      };
+      setFormData(initialForm);
       setHasSpeaker(false);
       setHasAgreement(false);
+      setInitialSnapshot(JSON.stringify({ formData: initialForm, hasSpeaker: false, hasAgreement: false }));
     }
     setError("");
     setFieldErrors({});
   }, [activity, initialDate, show, isAdmin, user]);
+
+  const isDirty =
+    show &&
+    initialSnapshot !== "" &&
+    JSON.stringify({ formData, hasSpeaker, hasAgreement }) !== initialSnapshot;
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -555,18 +567,19 @@ export function ActivityFormModal({
     <Modal
       show={show}
       onClose={onClose}
+      isDirty={isDirty}
       title={isEditing ? "Editar Actividad" : "Registrar Nueva Actividad"}
       maxWidth="740px"
-      footer={
+      footer={(requestClose) => (
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
-          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={saving}>
+          <button type="button" className="btn btn-secondary" onClick={requestClose} disabled={saving}>
             Cancelar
           </button>
           <button type="button" className="btn btn-primary" onClick={handleSubmit} disabled={saving}>
             {saving ? "Guardando..." : isEditing ? "Guardar Cambios" : "Registrar Actividad"}
           </button>
         </div>
-      }
+      )}
     >
       <form onSubmit={handleSubmit} noValidate>
         {error && (

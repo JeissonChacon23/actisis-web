@@ -419,18 +419,22 @@ export function ActivitiesModule({
       {/* Modal de Rechazo de Actividad */}
       <Modal
         show={!!rejectingId}
-        onClose={() => setRejectingId(null)}
+        onClose={() => {
+          setRejectingId(null);
+          setMotivoRechazo("");
+        }}
+        isDirty={!!motivoRechazo.trim()}
         title="Rechazar Actividad"
-        footer={
+        footer={(requestClose) => (
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
-            <button className="btn btn-secondary" onClick={() => setRejectingId(null)}>
+            <button type="button" className="btn btn-secondary" onClick={requestClose}>
               Cancelar
             </button>
-            <button className="btn btn-primary" onClick={handleConfirmReject}>
+            <button type="button" className="btn btn-primary" onClick={handleConfirmReject}>
               Confirmar Rechazo
             </button>
           </div>
-        }
+        )}
       >
         <p style={{ fontSize: 14, color: "var(--text-secondary)", marginBottom: 12 }}>
           Indica el motivo por el cual se rechaza esta actividad para notificar al docente responsable:

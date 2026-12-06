@@ -30,6 +30,7 @@ export function UsersModule({ docentes = [], currentUser, onRefresh }) {
     rol: "docente",
   });
   const [saving, setSaving] = useState(false);
+  const [initialSnapshot, setInitialSnapshot] = useState("");
 
   const handleToggle = async (userId, estadoActual) => {
     const nuevoEstado = estadoActual === "activo" ? "inactivo" : "activo";
@@ -68,7 +69,7 @@ export function UsersModule({ docentes = [], currentUser, onRefresh }) {
 
   const openEditModal = (u) => {
     setEditingUser(u);
-    setFormData({
+    const initial = {
       nombre: u.nombre || "",
       apellido: u.apellido || "",
       tipoDocumento: u.tipoDocumento || "CC",
@@ -78,8 +79,12 @@ export function UsersModule({ docentes = [], currentUser, onRefresh }) {
       telefono: u.telefono || "",
       tipo: u.tipo || "Planta",
       rol: u.rol || "docente",
-    });
+    };
+    setFormData(initial);
+    setInitialSnapshot(JSON.stringify(initial));
   };
+
+  const isDirty = !!editingUser && initialSnapshot !== "" && JSON.stringify(formData) !== initialSnapshot;
 
   const handleSaveEdit = async (e) => {
     e.preventDefault();
@@ -303,17 +308,18 @@ export function UsersModule({ docentes = [], currentUser, onRefresh }) {
       <Modal
         show={!!editingUser}
         onClose={() => setEditingUser(null)}
+        isDirty={isDirty}
         title="Editar Información de Docente"
-        footer={
+        footer={(requestClose) => (
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
-            <button type="button" className="btn btn-secondary" onClick={() => setEditingUser(null)}>
+            <button type="button" className="btn btn-secondary" onClick={requestClose}>
               Cancelar
             </button>
             <button type="button" className="btn btn-primary" onClick={handleSaveEdit} disabled={saving}>
               {saving ? "Guardando..." : "Guardar Cambios"}
             </button>
           </div>
-        }
+        )}
       >
         <form onSubmit={handleSaveEdit}>
           <div className="form-row">

@@ -21,33 +21,41 @@ export function AgreementsModule({ agreements = [], currentUser, onRefresh }) {
     driveLink: "",
   });
 
+  const [initialSnapshot, setInitialSnapshot] = useState("");
+
   const isAdmin = currentUser?.rol === "admin";
 
   const openNew = () => {
     setEditing(null);
-    setFormData({
+    const initial = {
       numero: "",
       empresa: "",
       razon: "",
       fecha: new Date().toISOString().split("T")[0],
       descripcion: "",
       driveLink: "",
-    });
+    };
+    setFormData(initial);
+    setInitialSnapshot(JSON.stringify(initial));
     setShowModal(true);
   };
 
   const openEdit = (a) => {
     setEditing(a);
-    setFormData({
+    const initial = {
       numero: a.numero || "",
       empresa: a.empresa || "",
       razon: a.razon || "",
       fecha: toInputDate(a.fecha),
       descripcion: a.descripcion || "",
       driveLink: a.driveLink || a.evidencia || "",
-    });
+    };
+    setFormData(initial);
+    setInitialSnapshot(JSON.stringify(initial));
     setShowModal(true);
   };
+
+  const isDirty = showModal && initialSnapshot !== "" && JSON.stringify(formData) !== initialSnapshot;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -165,8 +173,10 @@ export function AgreementsModule({ agreements = [], currentUser, onRefresh }) {
       <Modal
         show={showModal}
         onClose={() => setShowModal(false)}
+        isDirty={isDirty}
         title={editing ? "Editar Convenio Institucional" : "Registrar Convenio Institucional"}
       >
+        {(requestClose) => (
         <form onSubmit={handleSubmit}>
           <div className="form-row">
             <div className="form-group">
@@ -237,7 +247,7 @@ export function AgreementsModule({ agreements = [], currentUser, onRefresh }) {
           </div>
 
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 16 }}>
-            <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)}>
+            <button type="button" className="btn btn-secondary" onClick={requestClose}>
               Cancelar
             </button>
             <button type="submit" className="btn btn-primary">
@@ -245,6 +255,7 @@ export function AgreementsModule({ agreements = [], currentUser, onRefresh }) {
             </button>
           </div>
         </form>
+        )}
       </Modal>
     </div>
   );

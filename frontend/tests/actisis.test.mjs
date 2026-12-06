@@ -201,3 +201,24 @@ test("CP-18 [Utilidades]: Conversión de fechas toInputDate consistente", () => 
   assert.equal(toInputDate("2026-11-26T15:00:00Z"), "2026-11-26");
   assert.equal(toInputDate(null), "");
 });
+
+// ─── CR-009: Confirmación antes de cerrar modal con datos no guardados ───
+test("CP-19 [CR-009]: Modal solicita confirmación al cerrar por clic externo, Escape o Cancelar cuando hay cambios sin guardar", () => {
+  const modalCode = fs.readFileSync(path.join(srcDir, "components/Modal.jsx"), "utf8");
+  assert.match(modalCode, /isDirty/);
+  assert.match(modalCode, /confirmingClose/);
+  assert.match(modalCode, /Escape/);
+  assert.match(modalCode, /Continuar editando/);
+  assert.match(modalCode, /Descartar y salir/);
+
+  for (const rel of [
+    "components/ActivityFormModal.jsx",
+    "components/SpeakersModule.jsx",
+    "components/AgreementsModule.jsx",
+    "components/UsersModule.jsx",
+    "components/ActivitiesModule.jsx",
+  ]) {
+    const code = fs.readFileSync(path.join(srcDir, rel), "utf8");
+    assert.match(code, /isDirty=\{?isDirty|isDirty=\{!!/, `${rel} debe pasar isDirty al Modal`);
+  }
+});
